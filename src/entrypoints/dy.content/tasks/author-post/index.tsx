@@ -32,7 +32,7 @@ export type ExtendedProps = {
 const Component = (props: TaskDialogProps & ExtendedProps) => {
     const { author, setProcessor, ...restProps } = props;
 
-    const form = useForm<z.input<typeof formSchema>, any, FormSchema>({
+    const form = useForm<any, any, FormSchema>({
         resolver: zodResolver(formSchema),
         defaultValues: {
             urls: author ? [author.url] : [],
