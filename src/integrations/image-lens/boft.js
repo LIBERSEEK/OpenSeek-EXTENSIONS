@@ -1,6 +1,8 @@
 // BOFT OAuth is handled in the extension worker; webpage scripts never receive
 // the OAuth token or the account's AUTO Key.
-export const BOFT_ISSUER = 'https://supply.boft.ai';
+export const BOFT_ISSUER = 'https://supply.boft.ai/api/v1/ee';
+const BOFT_ORIGIN = new URL(BOFT_ISSUER).origin;
+const BOFT_RESOURCE = `${BOFT_ISSUER}/mcp`;
 export const BOFT_BASE_URL = 'https://api-direct.boft.ai/v1';
 export const BOFT_PROMPT_MODEL = 'gemini-3.8-flash';
 export const BOFT_IMAGE_MODEL = 'gemini-nano-banana-2.1';
@@ -20,7 +22,7 @@ async function request(path, init = {}) {
 
 function endpoint(value) {
   const url = new URL(value);
-  if (url.origin !== BOFT_ISSUER || url.username || url.password || url.hash) {
+  if (url.origin !== BOFT_ORIGIN || url.username || url.password || url.hash) {
     throw new Error('BOFT.AI 返回了不受信任的授权地址。');
   }
   return url.href;
@@ -56,7 +58,7 @@ export async function connectBoft() {
   connecting = true;
   let accessToken = '';
   try {
-    const metadata = await request('/.well-known/oauth-authorization-server');
+    const metadata = await request('/.well-known/oauth-authorization-server/api/v1/ee');
     if (metadata.issuer !== BOFT_ISSUER || !metadata.code_challenge_methods_supported?.includes('S256')) {
       throw new Error('BOFT.AI 暂不支持所需的安全授权方式。');
     }
@@ -81,7 +83,7 @@ export async function connectBoft() {
     const authorize = new URL(authorizationEndpoint);
     authorize.search = new URLSearchParams({ response_type: 'code', client_id: client.clientId,
       redirect_uri: redirectUri, scope: 'identity:read auto_keys:issue', state,
-      code_challenge: challenge, code_challenge_method: 'S256', resource: `${BOFT_ISSUER}/mcp` }).toString();
+      code_challenge: challenge, code_challenge_method: 'S256', resource: BOFT_RESOURCE }).toString();
     let redirected;
     try {
       redirected = await chrome.identity.launchWebAuthFlow({ url: authorize.href, interactive: true });
@@ -100,7 +102,7 @@ export async function connectBoft() {
     const token = await request(tokenEndpoint, {
       method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({ grant_type: 'authorization_code', client_id: client.clientId,
-        code, redirect_uri: redirectUri, code_verifier: verifier, resource: `${BOFT_ISSUER}/mcp` }).toString()
+        code, redirect_uri: redirectUri, code_verifier: verifier, resource: BOFT_RESOURCE }).toString()
     });
     if (typeof token.access_token !== 'string' || !token.access_token) throw new Error('BOFT.AI 未返回有效授权。');
     accessToken = token.access_token;

@@ -141,6 +141,6 @@
 
 可选 BOFT.AI OAuth 登录使用浏览器 `identity` 权限打开 BOFT 授权窗口，申请 `identity:read auto_keys:issue`，验证账号身份并签发当前扩展客户端绑定的 AUTO Key。插件本地保存账号邮箱、账号标识、客户端注册信息和 AUTO Key；临时 OAuth token 在签发后撤销，不持久保存。识图与生图共用此密钥，API Key 不发送到网页脚本。
 
-点击读取模型、识图或生图时，插件会访问 BOFT.AI：授权与账号服务为 `https://supply.boft.ai`，模型与图片接口为 `https://api-direct.boft.ai`。选中的图片、提示词及生成参数会按对应操作发送给 BOFT.AI。手动填写的 BOFT API Key 也只保存在本机。调用模型可能产生 BOFT.AI 账户费用。
+点击读取模型、识图或生图时，插件会访问 BOFT.AI：OAuth issuer 为 `https://supply.boft.ai/api/v1/ee`，MCP resource 为 `https://supply.boft.ai/api/v1/ee/mcp`，授权与账号服务位于 `https://supply.boft.ai`，模型与图片接口为 `https://api-direct.boft.ai`。选中的图片、提示词及生成参数会按对应操作发送给 BOFT.AI。手动填写的 BOFT API Key 也只保存在本机。调用模型可能产生 BOFT.AI 账户费用。
 
 「断开连接」清除本机 OAuth 凭据；已配置的手动密钥保持独立。服务端 AUTO Key 需在 BOFT.AI 账号管理中撤销；丢失本地密钥后的再次授权可能恢复并替换当前扩展客户端绑定的旧密钥。

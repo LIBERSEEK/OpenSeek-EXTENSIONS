@@ -56,6 +56,7 @@ OS-EXTENSIONS 原有 GPL-3.0 许可证保持有效。
 
 - 登录入口在图透镜设置页顶部。使用 `chrome.identity.launchWebAuthFlow`、PKCE S256、随机 state 和严格回调匹配，动态注册当前扩展的 HTTPS 回调；无需本机守护进程。
 - 授权范围为 `identity:read auto_keys:issue`。验证账号后签发当前 OAuth 客户端绑定的 AUTO Key，并撤销本次临时 OAuth token。
+- BOFT OAuth issuer 为 `https://supply.boft.ai/api/v1/ee`，MCP resource 为 `https://supply.boft.ai/api/v1/ee/mcp`；授权服务器发现使用 `/.well-known/oauth-authorization-server/api/v1/ee`。
 - OAuth 成功后识图、生图都切换到 BOFT.AI；原 Gemini/OpenAI 配置保留。手动 BOFT API Key 是两种能力共用的独立配置。
 - BOFT API 地址固定为 `https://api-direct.boft.ai/v1`。Gemini 生图切换到同站点 `/v1beta`，通过 Bearer 验证；GPT 图片模型使用 OpenAI 图片协议。
 - 凭据和账号信息仅保存在插件本地 storage；网页只接收显示偏好，不能读取凭据或发起授权设置变更。

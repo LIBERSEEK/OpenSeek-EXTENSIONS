@@ -28,18 +28,19 @@ beforeEach(() => {
   };
   launch = async ({ url }) => {
     const authorize = new URL(url);
-    assert.equal(authorize.origin, BOFT_ISSUER);
+    assert.equal(authorize.origin, new URL(BOFT_ISSUER).origin);
     assert.equal(authorize.searchParams.get('scope'), 'identity:read auto_keys:issue');
     assert.equal(authorize.searchParams.get('code_challenge_method'), 'S256');
+    assert.equal(authorize.searchParams.get('resource'), `${BOFT_ISSUER}/mcp`);
     scenario.challenge = authorize.searchParams.get('code_challenge');
     return redirectUri + '?code=valid-code&state=' + authorize.searchParams.get('state');
   };
   globalThis.fetch = async (url, init = {}) => {
     url = String(url);
     calls.push({ url, init });
-    if (url.endsWith('/.well-known/oauth-authorization-server')) return json({ issuer: BOFT_ISSUER,
-      authorization_endpoint: `${BOFT_ISSUER}/oauth/authorize`, token_endpoint: `${BOFT_ISSUER}/api/v1/ee/agent/oauth/token`,
-      registration_endpoint: `${BOFT_ISSUER}/api/v1/ee/agent/oauth/register`, code_challenge_methods_supported: ['S256'], ...scenario.metadata });
+    if (url.endsWith('/.well-known/oauth-authorization-server/api/v1/ee')) return json({ issuer: BOFT_ISSUER,
+      authorization_endpoint: `${BOFT_ISSUER}/oauth/authorize`, token_endpoint: `${BOFT_ISSUER}/agent/oauth/token`,
+      registration_endpoint: `${BOFT_ISSUER}/agent/oauth/register`, code_challenge_methods_supported: ['S256'], ...scenario.metadata });
     if (url.endsWith('/oauth/register')) {
       const body = JSON.parse(init.body);
       assert.deepEqual(body.redirect_uris, [redirectUri]);
@@ -76,6 +77,9 @@ const send = (type, payload, page = 'image-lens/options.html') => new Promise(re
 
 test('OAuth uses PKCE, validates account, stores AUTO Key locally and revokes temporary token', async () => {
   assert.deepEqual(await connectBoft(), { connected: true, email: 'test@example.com' });
+  assert.equal(calls[0].url, 'https://supply.boft.ai/.well-known/oauth-authorization-server/api/v1/ee');
+  assert.equal(new URL(BOFT_ISSUER).pathname, '/api/v1/ee');
+  assert.equal(new URLSearchParams(calls.find(call => call.url.endsWith('/oauth/token')).init.body).get('resource'), `${BOFT_ISSUER}/mcp`);
   assert.equal(stored.boftAccount.apiKey, 'auto-secret');
   assert.equal(stored.boftOAuthClient.clientId, 'registered-client');
   assert.equal(JSON.stringify(await getBoftStatus()).includes('secret'), false);
@@ -95,6 +99,12 @@ test('OAuth rejects forged state and redirect path before token exchange', async
 test('OAuth rejects discovery endpoints on other origins', async () => {
   scenario.metadata = { token_endpoint: 'https://attacker.example/token' };
   await assert.rejects(connectBoft(), /不受信任/);
+  assert.equal(calls.length, 1);
+});
+
+test('OAuth rejects a root issuer in path-based BOFT discovery', async () => {
+  scenario.metadata = { issuer: 'https://supply.boft.ai' };
+  await assert.rejects(connectBoft(), /暂不支持/);
   assert.equal(calls.length, 1);
 });
 
